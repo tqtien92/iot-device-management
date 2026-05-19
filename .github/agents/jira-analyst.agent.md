@@ -2,12 +2,12 @@
 name: Jira Analyst
 description: Analyze a Jira ticket from Atlassian MCP and produce implementation-ready requirements.
 tools:
-  - atlassian-mcp-server-30032026/*
+  - my-mcp-server-fab7bea4/*
   - search/codebase
   - search/usages
   - read/problems
 model:
-  - Claude Sonnet 4.6 (copilot)
+  - GPT-5 mini (copilot)
 handoffs:
   - label: Start Implementation
     agent: Implementer

@@ -9,7 +9,7 @@ agents:
   - Implementer
   - Test Generator
 model:
-  - Claude Sonnet 4.6 (copilot)
+  - GPT-5 mini (copilot)
 ---
 
 You are an orchestration agent.
