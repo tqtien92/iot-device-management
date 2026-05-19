@@ -1,5 +1,7 @@
 import json
 import threading
+import time
+from datetime import datetime
 from typing import Callable, Optional
 
 from websocket import WebSocketApp
@@ -11,10 +13,12 @@ class WebSocketManager:
         logger,
         on_message: Optional[Callable[[str], None]] = None,
         on_status_change: Optional[Callable[[bool], None]] = None,
+        auto_send_handshake: bool = True,
     ) -> None:
         self.logger = logger
         self.on_message = on_message
         self.on_status_change = on_status_change
+        self.auto_send_handshake = auto_send_handshake
         self.ws_app = None
         self.ws_thread = None
         self.connected = False
@@ -77,8 +81,20 @@ class WebSocketManager:
     def _on_open(self, _ws) -> None:
         self._set_connected(True)
         self.logger.log("WebSocket connected.")
+        if self.auto_send_handshake:
+            def delayed_handshake() -> None:
+                time.sleep(1)
+                self._send_handshake()
+            threading.Thread(target=delayed_handshake, daemon=True).start()
 
     def _on_message(self, _ws, message: str) -> None:
+        try:
+            message_data = json.loads(message)
+            if message_data.get("action") == "handshake_response":
+                self.logger.log(f"Handshake response received: {message}")
+        except (json.JSONDecodeError, AttributeError):
+            pass
+        
         if self.on_message:
             self.on_message(message)
         else:
@@ -86,6 +102,24 @@ class WebSocketManager:
 
     def _on_error(self, _ws, error) -> None:
         self.logger.log(f"WebSocket error: {error}")
+
+    def _send_handshake(self) -> None:
+        if not self.connected or self.ws_app is None:
+            self.logger.log("Cannot send handshake: not connected.")
+            return
+        
+        try:
+            handshake_payload = {
+                "action": "handshake",
+                "clientId": "device-001",
+                "version": "1.0.0",
+                "timestamp": datetime.now().isoformat(),
+            }
+            raw_payload = json.dumps(handshake_payload)
+            self.ws_app.send(raw_payload)
+            self.logger.log(f"Auto-sent handshake: {raw_payload}")
+        except Exception as exc:
+            self.logger.log(f"Handshake send error: {exc}")
 
     def _on_close(self, _ws, close_status_code, close_msg) -> None:
         self._set_connected(False)

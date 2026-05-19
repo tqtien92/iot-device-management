@@ -8,7 +8,7 @@ tools:
   - runCommands
   - read/terminalLastCommand
 model:
-  - GPT-5.4 (copilot)
+  - GPT-5 mini (copilot)
 handoffs:
   - label: Generate Tests
     agent: Test Generator
